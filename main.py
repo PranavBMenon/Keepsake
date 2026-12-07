@@ -1,14 +1,14 @@
 from PIL import Image
 import torch
-from transformers import Autoprocessor,AutoModelForCasualLM
+from transformers import AutoProcessor,AutoModelForCausalLM
 MODEL = "microsoft/Florence-2-base"
-processor = Autoprocessor.from_pretrained(MODEL,trust_remote_code=True)
-model = AutoModelForCasualLM.from_pretrained(MODEL,trust_remote_code=True,torch_dtype=torch.float32)
+processor = AutoProcessor.from_pretrained(MODEL,trust_remote_code=True)
+model = AutoModelForCausalLM.from_pretrained(MODEL,trust_remote_code=True,torch_dtype=torch.float32)
 model.eval()
-image_path="images.jpg"
+image_path="images/DJ.JPG"
 image = Image.open(image_path).convert("RGB")
-prompt="<MORE DETAILED CAPTION>"
-inputs= processor(text=prompt,images=image,return_tesors='pt')
+prompt="<MORE_DETAILED_CAPTION>"
+inputs= processor(text=prompt,images=image,return_tensors='pt')
 with torch.inference_mode():
     generated_ids = model.generate(**inputs,max_new_tokens=150,num_beams=2)
 result = processor.batch_decode(generated_ids,skip_special_tokens=False)
