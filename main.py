@@ -10,7 +10,7 @@ image = Image.open(image_path).convert("RGB")
 def run_task(prompt):
     inputs= processor(text=prompt,images=image,return_tensors='pt')
     with torch.inference_mode():
-        generated_ids = model.generate(**inputs,max_new_tokens=150,num_beams=2)
+        generated_ids = model.generate(**inputs,max_new_tokens=100,num_beams=2)
     result = processor.batch_decode(generated_ids,skip_special_tokens=False)
     output = processor.post_process_generation(result[0],task=prompt,image_size=(image.width,image.height))
     return output
