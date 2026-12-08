@@ -1,11 +1,8 @@
 import sqlite3 as sql
 import json
-connection = sql.connect("Keepsake.db")
+connection = sql.connect("CLIP.db")
 cursor=connection.cursor()
-
-
-user_search = input("what are you looking for:")
-cursor.execute("SELECT * FROM photos WHERE description LIKE ?", (f"%{user_search}%",))
+cursor.execute("SELECT * FROM embeddings")
 result= cursor.fetchall()
 for photos in result:
     print(photos)

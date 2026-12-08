@@ -3,6 +3,11 @@ import open_clip
 from PIL import Image
 import os
 import sqlite3 as sql
+import numpy as np
+conn = sql.connect("CLIP.db")
+cursor=conn.cursor()
+cursor.execute("CREATE TABLE IF NOT EXISTS embeddings (filename TEXT PRIMARY KEY,vector BLOB NOT NULL)")
+conn.commit()
 image_list=os.listdir("Images")
 device = "cuda" if torch.cuda.is_available() else "cpu"
 model, _, preprocess = open_clip.create_model_and_transforms("ViT-B-32",pretrained="laion2b_s34b_b79k")
@@ -20,6 +25,8 @@ with torch.no_grad():
     image_vec = image_vector/image_vector.norm(dim=-1, keepdim=True)
 
 for p,v in zip(image_list,image_vec):
+    cursor.execute("INSERT OR REPLACE INTO embeddings (filename, vector) VALUES (?, ?)",(p,v.numpy().astype(np.float32).tobytes()))
+    conn.commit()
     normalised_dat[p]=v
 
 print(normalised_dat)
