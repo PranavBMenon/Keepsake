@@ -9,42 +9,38 @@ conn = sql.connect("CLIP.db")
 cursor=conn.cursor()
 cursor.execute("CREATE TABLE IF NOT EXISTS mapping (id INTEGER PRIMARY KEY,path TEXT UNIQUE NOT NULL)")
 conn.commit()
-image_list=os.listdir("Images")
+image_list=os.listdir("test_db")
+image_no=len(image_list)
 device = "cuda" if torch.cuda.is_available() else "cpu"
 model, _, preprocess = open_clip.create_model_and_transforms("ViT-B-32",pretrained="laion2b_s34b_b79k")
 tokenizer = open_clip.get_tokenizer("ViT-B-32")
 model = model.to(device).eval()
-images=[]
-for i in image_list:
-    image = Image.open(f"Images/{i}").convert("RGB")
-    image = preprocess(image)
-    images.append(image)
-batch = torch.stack(images).to(device)
-normalised_dat={}
-with torch.no_grad():
-    image_vector=model.encode_image(batch)
-    image_vec = image_vector/image_vector.norm(dim=-1, keepdim=True)
-image_vec=image_vec.cpu()
-image_count=len(image_list)
-for i in range(image_count):
-    cursor.execute("INSERT INTO mapping (id,path) VALUES (?,?)",(i,image_list[i]))
-    conn.commit()
-    
-cursor.execute("SELECT id FROM mapping")
-rows = cursor.fetchall()
-ids=[row[0] for row in rows]
-vectors_faiss = image_vec.numpy().astype("float32")
 base_index = faiss.IndexFlatIP(512)
 index=faiss.IndexIDMap2(base_index)
-ids_faiss = np.array(ids, dtype=np.int64)
-index.add_with_ids(vectors_faiss,ids_faiss)
-faiss.write_index(index,"images.faiss")
+batch_size=16
+def embeddings(images):
+    processed_images=[]
+    for i in images:
+        image = Image.open(f"Images/{i}").convert("RGB")
+        image = preprocess(image)
+        processed_images.append(image)
+        cursor.execute("INSERT INTO mapping (path) VALUES (?)",(i,))
+        conn.commit()
+    batch = torch.stack(processed_images).to(device)
+    with torch.no_grad():
+        image_vector=model.encode_image(batch)
+        image_vec = image_vector/image_vector.norm(dim=-1, keepdim=True)
+        image_vec=image_vec.cpu()
+    cursor.execute("SELECT id FROM (SELECT id FROM mapping ORDER BY id DESC LIMIT ?) ORDER BY id ASC",(len(images),))
+    rows = cursor.fetchall()
+    ids=[row[0] for row in rows]
+    vectors_faiss = image_vec.numpy().astype("float32")
+    ids_faiss = np.array(ids, dtype=np.int64)
+    index.add_with_ids(vectors_faiss,ids_faiss)
+    faiss.write_index(index,"images.faiss")
 
 
-def text_embedding():
-    global text_vec
-    text = tokenizer(["a car"]).to(device)
-    text_vec=model.encode_text(text)
-    text_vec = text_vec / text_vec.norm(dim=-1, keepdim=True)
-    print(text_vec)
-
+for i in range(0,image_no,batch_size):
+    batch_image_list=image_list[i:i+batch_size]
+    embeddings(batch_image_list)
+    print(i+batch_size,image_no)
