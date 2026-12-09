@@ -2,29 +2,45 @@
 
 **Your memories, searchable with AI.**
 
-Keepsake is a local AI-powered photo search engine that helps you find photographs using natural-language descriptions instead of manually browsing through folders.
+Keepsake is a local AI-powered photo search engine that lets you find photographs using natural-language descriptions instead of manually browsing through folders.
 
-It uses a vision-language model to analyse images, generate descriptions, and extract searchable metadata. This information is stored locally, making subsequent searches fast and efficient.
+Built using OpenCLIP and FAISS, Keepsake converts photographs and text queries into numerical embeddings, allowing it to find images based on their semantic meaning rather than filenames or exact keyword matches.
+
+The goal is simple: make your entire photo collection searchable, just by describing what you remember.
 
 ## ✨ Features
 
-- **AI Image Descriptions:** Generate descriptions and tags using Florence-2.
-- **Natural Language Search:** Find images by describing their contents, surroundings, or activities.
-- **People Tagging:** Manually associate people with photographs.
-- **OCR Search:** Search for text appearing in images and screenshots.
-- **Local Processing:** Process and store images locally without cloud uploads.
-- **Image Optimization:** Resize images before inference to reduce memory usage.
+- **Semantic Image Search:** Find photographs using natural-language queries.
+- **CLIP Embeddings:** Represent images and text in a shared vector space using OpenCLIP.
+- **Similarity Search:** Retrieve relevant photographs using FAISS and cosine similarity.
+- **Local Indexing:** Generate and store image embeddings locally.
+- **Metadata Storage:** Use SQLite to maintain image paths and their corresponding index IDs.
 
 ## 🛠️ Tech Stack
 
 | Technology | Purpose |
 |---|---|
 | Python | Core application |
-| Florence-2 | Image understanding and captioning |
-| Pillow | Image preprocessing |
-| SQLite | Metadata storage |
-| SQLite FTS5 | Full-text search |
-| Streamlit | User interface |
+| PyTorch | Deep learning inference |
+| OpenCLIP | Image and text embeddings |
+| FAISS | Efficient vector similarity search |
+| NumPy | Numerical operations |
+| Pillow | Image loading and preprocessing |
+| SQLite | Image metadata and ID mapping |
+| PySide6 | Desktop user interface (in development) |
+
+## 🔍 How It Works
+
+Keepsake uses a vision-language model to convert photographs and text queries into vectors in a shared embedding space.
+
+1. **Image preprocessing:** Photographs are loaded and transformed into the format expected by CLIP.
+2. **Embedding generation:** OpenCLIP generates a numerical representation of each image.
+3. **Vector indexing:** The embeddings are normalized and stored in a FAISS index.
+4. **Query encoding:** A natural-language search query is converted into an embedding using CLIP's text encoder.
+5. **Similarity search:** FAISS compares the query vector against indexed image vectors and retrieves the closest matches.
+6. **Image retrieval:** SQLite maps the returned IDs to their corresponding image paths.
+
+This allows queries such as "a dog sitting on a sofa" to retrieve relevant photographs without requiring those exact words to appear in a filename or description.
 
 ## ⚙️ Installation
 
@@ -38,42 +54,43 @@ cd Keepsake
 Create a virtual environment:
 
 ```bash
-python -m venv venv
+python -m venv .venv
 ```
 
 Activate it on Windows:
 
 ```bash
-venv\Scripts\activate
+.venv\Scripts\activate
 ```
 
-Install dependencies:
+Install the dependencies:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-Run the application:
-
-```bash
-streamlit run app.py
-```
-
-## 🔍 How It Works
-
-1. Import photographs into Keepsake.
-2. Florence-2 analyses each image and generates descriptions.
-3. Descriptions and metadata are stored in an SQLite database.
-4. Users enter text-based queries to find matching photographs.
-5. Keepsake searches the stored metadata and displays relevant images.
+> The application and its desktop interface are currently under development. Setup and execution instructions will be expanded as the project structure stabilizes.
 
 ## 🔒 Privacy
 
-Keepsake is designed around local processing. Photographs and their associated metadata stay on your machine.
+Keepsake is designed around local processing. Image embeddings, indexes and metadata are stored locally rather than requiring a cloud-based image search service.
 
-## 🚧 Project Status
+## 🚧 Roadmap
 
-Currently under development. Features and implementation may evolve as the project grows.
+- [x] CLIP-based image embedding generation
+- [x] Text-to-image semantic search
+- [x] FAISS vector indexing
+- [x] SQLite image ID mapping
+- [ ] PySide6 desktop interface
+- [ ] Interactive photo gallery
+- [ ] Image previews and browsing
+- [ ] Incremental image indexing
+- [ ] People tagging
+- [ ] OCR-based search
+
+## 📌 Project Status
+
+Keepsake is currently an experimental project under active development. Its semantic search pipeline is functional, while the desktop application and additional photo-management features are still being developed.
 
 ---
 
