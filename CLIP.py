@@ -25,13 +25,19 @@ with torch.no_grad():
     image_vector=model.encode_image(batch)
     image_vec = image_vector/image_vector.norm(dim=-1, keepdim=True)
 image_vec=image_vec.cpu()
-for p,v in zip(image_list,image_vec):
-    #cursor.execute("INSERT OR REPLACE INTO embeddings (filename, vector) VALUES (?, ?)",(p,v.numpy().astype(np.float32).tobytes()))
-    #conn.commit()
-    normalised_dat[p]=v
-index = faiss.IndexFlatIP(512)
+image_count=len(image_list)
+for i in range(image_count):
+    cursor.execute("INSERT INTO mapping (id,path) VALUES (?,?)",(i,image_list[i]))
+    conn.commit()
+    
+cursor.execute("SELECT id FROM mapping")
+rows = cursor.fetchall()
+ids=[row[0] for row in rows]
 vectors_faiss = image_vec.numpy().astype("float32")
-index.add(vectors_faiss)
+base_index = faiss.IndexFlatIP(512)
+index=faiss.IndexIDMap2(base_index)
+ids_faiss = np.array(ids, dtype=np.int64)
+index.add_with_ids(vectors_faiss,ids_faiss)
 faiss.write_index(index,"images.faiss")
 
 
@@ -41,7 +47,4 @@ def text_embedding():
     text_vec=model.encode_text(text)
     text_vec = text_vec / text_vec.norm(dim=-1, keepdim=True)
     print(text_vec)
-def similarity():
-    similarity = image_vec @ text_vec.T
-    print("Similarity:", similarity.item())
 
