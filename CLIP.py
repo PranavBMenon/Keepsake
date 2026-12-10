@@ -5,8 +5,6 @@ import os
 import sqlite3 as sql
 import numpy as np
 import faiss
-import time
-start = time.perf_counter()
 conn = sql.connect("CLIP.db")
 cursor=conn.cursor()
 if os.path.exists("images.faiss"):
@@ -40,13 +38,8 @@ def sync():
     print(image_no,new_img_list)
     return image_no,new_img_list
 
-model_start=time.perf_counter()
-device = "cuda" if torch.cuda.is_available() else "cpu"
-model, _, preprocess = open_clip.create_model_and_transforms("ViT-B-32",pretrained="laion2b_s34b_b79k")
-tokenizer = open_clip.get_tokenizer("ViT-B-32")
-model = model.to(device).eval()
-model_load_time = time.perf_counter() - model_start
-batch_size=32
+
+
 def embeddings(images):
     processed_images=[]
     for i in images:
@@ -71,11 +64,13 @@ def embeddings(images):
 
 
 image_no,new_img_list=sync()
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model, _, preprocess = open_clip.create_model_and_transforms("ViT-B-32",pretrained="laion2b_s34b_b79k")
+tokenizer = open_clip.get_tokenizer("ViT-B-32")
+model = model.to(device).eval()
+batch_size=32
 for i in range(0,image_no,batch_size):
     batch_image_list=new_img_list[i:i+batch_size]
     embeddings(batch_image_list)
     print(i+batch_size,image_no)
 
-end = time.perf_counter()
-print(end-start)
-print(model_load_time)
