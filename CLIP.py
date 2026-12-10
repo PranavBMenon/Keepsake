@@ -38,8 +38,6 @@ def sync():
     print(image_no,new_img_list)
     return image_no,new_img_list
 
-
-
 def embeddings(images):
     processed_images=[]
     for i in images:
@@ -60,8 +58,6 @@ def embeddings(images):
     ids_faiss = np.array(ids, dtype=np.int64)
     index.add_with_ids(vectors_faiss,ids_faiss)
     faiss.write_index(index,"images.faiss")
-
-
 
 image_no,new_img_list=sync()
 device = "cuda" if torch.cuda.is_available() else "cpu"
