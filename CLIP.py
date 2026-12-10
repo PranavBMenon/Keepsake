@@ -16,11 +16,25 @@ else:
     index=faiss.IndexIDMap2(base_index)
 cursor.execute("CREATE TABLE IF NOT EXISTS mapping (id INTEGER PRIMARY KEY,path TEXT UNIQUE NOT NULL)")
 conn.commit()
-image_list=os.listdir("test_db")
+directory="test_db"
+image_list=os.listdir(directory)
+image_set=set(image_list)
 cursor.execute("SELECT path FROM mapping")
 t=cursor.fetchall()
 pre_img_list={x[0] for x in t}
-new_img_list=[x for x in image_list if x not in pre_img_list]
+new_img_list=list(image_set-pre_img_list)
+dlt_image_list=list(pre_img_list-image_set)
+print(dlt_image_list)
+for i in dlt_image_list:
+    cursor.execute("SELECT id FROM mapping WHERE path = ?",(i,))
+    id_to_dlt=cursor.fetchall()
+    id_to_dlt=id_to_dlt[0][0]
+    cursor.execute("DELETE FROM mapping WHERE id = ?",(id_to_dlt,))
+    id_formatted = np.array([id_to_dlt], dtype=np.int64)
+    index.remove_ids(id_formatted)
+faiss.write_index(index, "images.faiss")
+conn.commit()
+
 image_no=len(new_img_list)
 print(image_no,new_img_list)
 model_start=time.perf_counter()
@@ -33,7 +47,7 @@ batch_size=32
 def embeddings(images):
     processed_images=[]
     for i in images:
-        image = Image.open(f"Images/{i}").convert("RGB")
+        image = Image.open(f"{directory}/{i}").convert("RGB")
         image = preprocess(image)
         processed_images.append(image)
         cursor.execute("INSERT INTO mapping (path) VALUES (?)",(i,))
