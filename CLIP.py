@@ -16,27 +16,30 @@ else:
     index=faiss.IndexIDMap2(base_index)
 cursor.execute("CREATE TABLE IF NOT EXISTS mapping (id INTEGER PRIMARY KEY,path TEXT UNIQUE NOT NULL)")
 conn.commit()
-directory="test_db"
-image_list=os.listdir(directory)
-image_set=set(image_list)
-cursor.execute("SELECT path FROM mapping")
-t=cursor.fetchall()
-pre_img_list={x[0] for x in t}
-new_img_list=list(image_set-pre_img_list)
-dlt_image_list=list(pre_img_list-image_set)
-print(dlt_image_list)
-for i in dlt_image_list:
-    cursor.execute("SELECT id FROM mapping WHERE path = ?",(i,))
-    id_to_dlt=cursor.fetchall()
-    id_to_dlt=id_to_dlt[0][0]
-    cursor.execute("DELETE FROM mapping WHERE id = ?",(id_to_dlt,))
-    id_formatted = np.array([id_to_dlt], dtype=np.int64)
-    index.remove_ids(id_formatted)
-faiss.write_index(index, "images.faiss")
-conn.commit()
+directory="Images"
 
-image_no=len(new_img_list)
-print(image_no,new_img_list)
+def sync():
+    image_list=os.listdir(directory)
+    image_set=set(image_list)
+    cursor.execute("SELECT path FROM mapping")
+    t=cursor.fetchall()
+    pre_img_list={x[0] for x in t}
+    new_img_list=list(image_set-pre_img_list)
+    dlt_image_list=list(pre_img_list-image_set)
+    print(dlt_image_list)
+    for i in dlt_image_list:
+        cursor.execute("SELECT id FROM mapping WHERE path = ?",(i,))
+        id_to_dlt=cursor.fetchall()
+        id_to_dlt=id_to_dlt[0][0]
+        cursor.execute("DELETE FROM mapping WHERE id = ?",(id_to_dlt,))
+        id_formatted = np.array([id_to_dlt], dtype=np.int64)
+        index.remove_ids(id_formatted)
+    faiss.write_index(index, "images.faiss")
+    conn.commit()
+    image_no=len(new_img_list)
+    print(image_no,new_img_list)
+    return image_no,new_img_list
+
 model_start=time.perf_counter()
 device = "cuda" if torch.cuda.is_available() else "cpu"
 model, _, preprocess = open_clip.create_model_and_transforms("ViT-B-32",pretrained="laion2b_s34b_b79k")
@@ -66,6 +69,8 @@ def embeddings(images):
     faiss.write_index(index,"images.faiss")
 
 
+
+image_no,new_img_list=sync()
 for i in range(0,image_no,batch_size):
     batch_image_list=new_img_list[i:i+batch_size]
     embeddings(batch_image_list)
