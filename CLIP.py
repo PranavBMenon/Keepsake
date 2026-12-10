@@ -5,19 +5,24 @@ import os
 import sqlite3 as sql
 import numpy as np
 import faiss
+import time
+start = time.perf_counter()
 conn = sql.connect("CLIP.db")
 cursor=conn.cursor()
 cursor.execute("CREATE TABLE IF NOT EXISTS mapping (id INTEGER PRIMARY KEY,path TEXT UNIQUE NOT NULL)")
 conn.commit()
-image_list=os.listdir("test_db")
+image_list=os.listdir("Images")
 image_no=len(image_list)
+print(image_no)
+model_start=time.perf_counter()
 device = "cuda" if torch.cuda.is_available() else "cpu"
 model, _, preprocess = open_clip.create_model_and_transforms("ViT-B-32",pretrained="laion2b_s34b_b79k")
 tokenizer = open_clip.get_tokenizer("ViT-B-32")
 model = model.to(device).eval()
+model_load_time = time.perf_counter() - model_start
 base_index = faiss.IndexFlatIP(512)
 index=faiss.IndexIDMap2(base_index)
-batch_size=16
+batch_size=32
 def embeddings(images):
     processed_images=[]
     for i in images:
@@ -25,7 +30,7 @@ def embeddings(images):
         image = preprocess(image)
         processed_images.append(image)
         cursor.execute("INSERT INTO mapping (path) VALUES (?)",(i,))
-        conn.commit()
+    conn.commit()
     batch = torch.stack(processed_images).to(device)
     with torch.no_grad():
         image_vector=model.encode_image(batch)
@@ -44,3 +49,7 @@ for i in range(0,image_no,batch_size):
     batch_image_list=image_list[i:i+batch_size]
     embeddings(batch_image_list)
     print(i+batch_size,image_no)
+
+end = time.perf_counter()
+print(end-start)
+print(model_load_time)

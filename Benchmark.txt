@@ -1,0 +1,3 @@
+batch size 16 took 448 seconds with loading model
+batch size 32 took 382 seconds with loading model
+batch size 32 took 378 seconds without loading model
