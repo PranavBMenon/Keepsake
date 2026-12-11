@@ -1,5 +1,12 @@
-import sqlite3 as sql
-conn = sql.connect("CLIP.db")
-cursor=conn.cursor()
-cursor.execute("INSERT INTO mapping VALUES (105,'car.jpg')")
-conn.commit()
+class Animal:
+    def __init__(self,name):
+        self.name=name
+        self.is_alive=True
+    def eat(self):
+        print(f"{self.name} is eating")
+class Dog(Animal):
+    pass
+
+dog=Dog("Scooby")
+print(dog.name)
+        
