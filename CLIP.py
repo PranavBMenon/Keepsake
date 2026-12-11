@@ -17,6 +17,7 @@ conn.commit()
 directory=r"C:\Users\Asus\Desktop\Projects\Keepsake\test_db"
 library=os.path.basename(directory)
 
+
 def sync():
     image_list=os.listdir(directory)
     image_set=set(image_list)
