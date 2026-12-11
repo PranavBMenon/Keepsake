@@ -12,26 +12,28 @@ if os.path.exists("images.faiss"):
 else:
     base_index = faiss.IndexFlatIP(512)
     index=faiss.IndexIDMap2(base_index)
-cursor.execute("CREATE TABLE IF NOT EXISTS mapping (id INTEGER PRIMARY KEY,path TEXT UNIQUE NOT NULL)")
+cursor.execute("CREATE TABLE IF NOT EXISTS mapping (id INTEGER PRIMARY KEY,image_name TEXT NOT NULL,library TEXT NOT NULL)")
 conn.commit()
-directory="Images"
+directory=r"C:\Users\Asus\Desktop\Projects\Keepsake\test_db"
+library=os.path.basename(directory)
 
 def sync():
     image_list=os.listdir(directory)
     image_set=set(image_list)
-    cursor.execute("SELECT path FROM mapping")
+    cursor.execute("SELECT image_name FROM mapping WHERE library = ?",(directory,))
     t=cursor.fetchall()
     pre_img_list={x[0] for x in t}
     new_img_list=list(image_set-pre_img_list)
     dlt_image_list=list(pre_img_list-image_set)
     print(dlt_image_list)
     for i in dlt_image_list:
-        cursor.execute("SELECT id FROM mapping WHERE path = ?",(i,))
+        cursor.execute("SELECT id FROM mapping WHERE image_name = ? AND library = ?",(i,directory))
         id_to_dlt=cursor.fetchall()
-        id_to_dlt=id_to_dlt[0][0]
-        cursor.execute("DELETE FROM mapping WHERE id = ?",(id_to_dlt,))
-        id_formatted = np.array([id_to_dlt], dtype=np.int64)
-        index.remove_ids(id_formatted)
+        if id_to_dlt:
+            id_to_dlt=id_to_dlt[0][0]
+            cursor.execute("DELETE FROM mapping WHERE id = ?",(id_to_dlt,))
+            id_formatted = np.array([id_to_dlt], dtype=np.int64)
+            index.remove_ids(id_formatted)
     faiss.write_index(index, "images.faiss")
     conn.commit()
     image_no=len(new_img_list)
@@ -44,7 +46,7 @@ def embeddings(images):
         image = Image.open(f"{directory}/{i}").convert("RGB")
         image = preprocess(image)
         processed_images.append(image)
-        cursor.execute("INSERT INTO mapping (path) VALUES (?)",(i,))
+        cursor.execute("INSERT INTO mapping (image_name,library) VALUES (?,?)",(i,directory))
     conn.commit()
     batch = torch.stack(processed_images).to(device)
     with torch.no_grad():
