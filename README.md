@@ -4,9 +4,9 @@
 
 Keepsake is a local AI-powered photo search engine that lets you find photographs using natural-language descriptions instead of manually browsing through folders.
 
-Built using OpenCLIP and FAISS, Keepsake converts photographs and text queries into numerical embeddings, allowing it to find images based on their semantic meaning rather than filenames or exact keyword matches.
+Keepsake is built using OpenAi's CLIP model which turns your images into a numerical tesor embedding which is then stored in a file when you search for a file the natural language in which you search for it is also turned to a numerical tensor embedding which is then used to search what all other embeddings are near it by using Metas FAISS which is a library that helps us to determine the angle between 2 numerical emeddings
 
-The goal is simple: make your entire photo collection searchable, just by describing what you remember.
+The goal of this project is simple it is to give a google photos like experience to the user though all their sensitive photos stay in their device itself.
 
 ## ✨ Features
 
@@ -27,7 +27,7 @@ The goal is simple: make your entire photo collection searchable, just by descri
 | NumPy | Numerical operations |
 | Pillow | Image loading and preprocessing |
 | SQLite | Image metadata and ID mapping |
-| PySide6 | Desktop user interface (in development) |
+| CTkinter | Desktop user interface |
 
 ## 🔍 How It Works
 
