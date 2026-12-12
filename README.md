@@ -96,7 +96,7 @@ This allows queries such as "a dog sitting on a UFO" to retrieve relevant photog
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/Keepsake.git
+git clone https://github.com/pranavbmenon/Keepsake.git
 cd Keepsake
 ```
 
@@ -148,6 +148,14 @@ The Keepsake desktop interface, featuring the library sidebar and search bar
 Retrieving visually relevant images based on semantic similarity.
 
 ![Search Results](Images/2.jpg)
+
+## Additional Info
+Keepsake is an ongoing project, and its current implementation is just the starting point. I intend to continue developing it by introducing new features, improving existing functionality, refining the user experience, and addressing bugs as they arise.
+
+Keepsake is actively being developed. I plan to continue working on the project, adding features, polishing existing functionality, improving performance, fixing bugs, and incorporating feedback.
+
+This repository will evolve as development progresses, so expect changes, improvements, and new features over time.
+
 
 ## Additional Info
 I have also added the files of my first try at this with florence without using numericala embeddings and also the file which contains just the backend code in it title (CLIP.py)
