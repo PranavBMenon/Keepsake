@@ -1,6 +1,4 @@
-# Keepsake 📸
-
-**Your memories, searchable with AI.**
+# Keepsake 
 
 Keepsake is a local AI-powered photo search engine that lets you find photographs using natural-language descriptions instead of manually browsing through folders.
 
@@ -8,15 +6,7 @@ Keepsake is built using OpenAi's CLIP model which turns your images into a numer
 
 The goal of this project is simple it is to give a google photos like experience to the user though all their sensitive photos stay in their device itself.
 
-## ✨ Features
-
-- **Semantic Image Search:** Find photographs using natural-language queries.
-- **CLIP Embeddings:** Represent images and text in a shared vector space using OpenCLIP.
-- **Similarity Search:** Retrieve relevant photographs using FAISS and cosine similarity.
-- **Local Indexing:** Generate and store image embeddings locally.
-- **Metadata Storage:** Use SQLite to maintain image paths and their corresponding index IDs.
-
-## 🛠️ Tech Stack
+## Tech Stack
 
 | Technology | Purpose |
 |---|---|
@@ -29,69 +19,134 @@ The goal of this project is simple it is to give a google photos like experience
 | SQLite | Image metadata and ID mapping |
 | CTkinter | Desktop user interface |
 
-## 🔍 How It Works
+
+
+## Architecture
+
+```text
+                  IMAGE LIBRARIES
+                        |
+                        v
+               Image Loading (Pillow)
+                        |
+                        v
+                Image Preprocessing
+                        |
+                        v
+                  OpenCLIP Model
+                    (ViT-B-32)
+                        |
+                        v
+                 Image Embeddings
+                        |
+              +---------+---------+
+              |                   |
+              v                   v
+         FAISS Index          SQLite DB
+       (Image Vectors)      (Image Metadata)
+              |                   |
+              +---------+---------+
+                        |
+                  Persistent Storage
+
+
+              TEXT SEARCH QUERY
+                        |
+                        v
+                 Text Tokenizer
+                        |
+                        v
+                  OpenCLIP Model
+                        |
+                        v
+                  Text Embedding
+                        |
+                        v
+                 FAISS Similarity
+                     Search
+                        |
+                        v
+                  Retrieved IDs
+                        |
+                        v
+                 SQLite Lookup
+                        |
+                        v
+                 Original Image Paths
+                        |
+                        v
+                   Image Gallery
+```
+
+## How It Works
 
 Keepsake uses a vision-language model to convert photographs and text queries into vectors in a shared embedding space.
 
-1. **Image preprocessing:** Photographs are loaded and transformed into the format expected by CLIP.
-2. **Embedding generation:** OpenCLIP generates a numerical representation of each image.
-3. **Vector indexing:** The embeddings are normalized and stored in a FAISS index.
-4. **Query encoding:** A natural-language search query is converted into an embedding using CLIP's text encoder.
-5. **Similarity search:** FAISS compares the query vector against indexed image vectors and retrieves the closest matches.
-6. **Image retrieval:** SQLite maps the returned IDs to their corresponding image paths.
+1. Photographs are loaded and transformed into the format expected by CLIP.
+2. OpenCLIP generates a numerical representation of each image.
+3. The embeddings are normalized and stored in a FAISS index.
+4. A natural-language search query is converted into an embedding using CLIP's text encoder.
+5. FAISS compares the query vector against indexed image vectors and retrieves the closest matches.
+6. SQLite maps the returned IDs to their corresponding image paths.
 
-This allows queries such as "a dog sitting on a sofa" to retrieve relevant photographs without requiring those exact words to appear in a filename or description.
+This allows queries such as "a dog sitting on a UFO" to retrieve relevant photographs without requiring those exact words to appear in a filename or description.
 
-## ⚙️ Installation
+##  Installation
 
-Clone the repository:
+### 1. Clone the repository
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/YOUR_USERNAME/Keepsake.git
 cd Keepsake
 ```
 
-Create a virtual environment:
+### 2. Create a virtual environment
 
 ```bash
-python -m venv .venv
+python -m venv venv
 ```
 
-Activate it on Windows:
+Activate it:
+
+**Windows**
+```bash
+venv\Scripts\activate
+```
+
+**Linux / macOS**
+```bash
+source venv/bin/activate
+```
+
+### 3. Install dependencies
 
 ```bash
-.venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-Install the dependencies:
+### 4. Run Keepsake
 
 ```bash
-python -m pip install -r requirements.txt
+python main.py
 ```
 
-> The application and its desktop interface are currently under development. Setup and execution instructions will be expanded as the project structure stabilizes.
+On the first launch, Keepsake downloads the pretrained OpenCLIP ViT-B-32 model weights. An internet connection is required for the initial download.
 
-## 🔒 Privacy
+## Privacy
 
 Keepsake is designed around local processing. Image embeddings, indexes and metadata are stored locally rather than requiring a cloud-based image search service.
 
-## 🚧 Roadmap
 
-- [x] CLIP-based image embedding generation
-- [x] Text-to-image semantic search
-- [x] FAISS vector indexing
-- [x] SQLite image ID mapping
-- [ ] PySide6 desktop interface
-- [ ] Interactive photo gallery
-- [ ] Image previews and browsing
-- [ ] Incremental image indexing
-- [ ] People tagging
-- [ ] OCR-based search
+## 📸 Screenshots
 
-## 📌 Project Status
+### Main Interface
+The Keepsake desktop interface, featuring the library sidebar and search bar
 
-Keepsake is currently an experimental project under active development. Its semantic search pipeline is functional, while the desktop application and additional photo-management features are still being developed.
+![Main Interface](Images/1.png)
+
+### Search Results
+Retrieving visually relevant images based on semantic similarity.
+
+![Search Results](Images/2.png)
 
 ---
-
-*Remember your photographs. Find them with Keepsake.*
