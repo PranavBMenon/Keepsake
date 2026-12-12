@@ -142,11 +142,11 @@ Keepsake is designed around local processing. Image embeddings, indexes and meta
 ### Main Interface
 The Keepsake desktop interface, featuring the library sidebar and search bar
 
-![Main Interface](Images/1.png)
+![Main Interface](Images/1.jpg)
 
 ### Search Results
 Retrieving visually relevant images based on semantic similarity.
 
-![Search Results](Images/2.png)
+![Search Results](Images/2.jpg)
 
 ---
