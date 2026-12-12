@@ -7,9 +7,13 @@ import open_clip
 import torch
 import faiss
 from PIL import Image
+import numpy as np
 
+batch_size=16
 conn = sql.connect("CLIP.db")
 cursor=conn.cursor()
+cursor.execute("CREATE TABLE IF NOT EXISTS mapping (id INTEGER PRIMARY KEY,image_name TEXT NOT NULL,library TEXT NOT NULL)")
+conn.commit()
 if os.path.exists("images.faiss"):
     index=faiss.read_index("images.faiss")
 else:
@@ -20,15 +24,90 @@ app.title("Keepsake")
 app.geometry("1200x600")
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
+def embeddings(images,directory,bg_conn):
+    bg_cursor=bg_conn.cursor()
+    processed_images=[]
+    for i in images:
+        image = Image.open(f"{directory}/{i}").convert("RGB")
+        image = preprocess(image)
+        processed_images.append(image)
+        bg_cursor.execute("INSERT INTO mapping (image_name,library) VALUES (?,?)",(i,directory))
+    bg_conn.commit()
+    batch = torch.stack(processed_images).to(device)
+    with torch.no_grad():
+        image_vector=model.encode_image(batch)
+        image_vec = image_vector/image_vector.norm(dim=-1, keepdim=True)
+        image_vec=image_vec.cpu()
+    bg_cursor.execute("SELECT id FROM (SELECT id FROM mapping ORDER BY id DESC LIMIT ?) ORDER BY id ASC",(len(images),))
+    rows = bg_cursor.fetchall()
+    ids=[row[0] for row in rows]
+    vectors_faiss = image_vec.numpy().astype("float32")
+    ids_faiss = np.array(ids, dtype=np.int64)
+    index.add_with_ids(vectors_faiss,ids_faiss)
+    faiss.write_index(index,"images.faiss")
 
 def model_loaded():
     search_button.configure(text="search",state="normal")
+    add_folder.configure(text="+ Add Files",state="normal")
+
+def embeddings_sync(images,directory,worker_conn):
+    processed_images=[]
+    cur=worker_conn.cursor()
+    for i in images:
+        image = Image.open(f"{directory}/{i}").convert("RGB")
+        image = preprocess(image)
+        processed_images.append(image)
+        cur.execute("INSERT INTO mapping (image_name,library) VALUES (?,?)",(i,directory))
+    worker_conn.commit()
+    batch = torch.stack(processed_images).to(device)
+    with torch.no_grad():
+        image_vector=model.encode_image(batch)
+        image_vec = image_vector/image_vector.norm(dim=-1, keepdim=True)
+        image_vec=image_vec.cpu()
+    cur.execute("SELECT id FROM (SELECT id FROM mapping ORDER BY id DESC LIMIT ?) ORDER BY id ASC",(len(images),))
+    rows = cur.fetchall()
+    ids=[row[0] for row in rows]
+    vectors_faiss = image_vec.numpy().astype("float32")
+    ids_faiss = np.array(ids, dtype=np.int64)
+    index.add_with_ids(vectors_faiss,ids_faiss)
+    faiss.write_index(index,"images.faiss")
 
 def load_model():
     global model,tokenizer,preprocess,index
     model, _, preprocess = open_clip.create_model_and_transforms("ViT-B-32",pretrained="laion2b_s34b_b79k")
     tokenizer = open_clip.get_tokenizer("ViT-B-32")
     model = model.to(device).eval()
+    worker_conn=sql.connect("CLIP.db")
+    worker_cursor=worker_conn.cursor()
+    worker_cursor.execute("SELECT DISTINCT library FROM mapping")
+    temp=worker_cursor.fetchall()
+    for lib in temp:
+        directory=lib[0]
+        image_list=os.listdir(directory)
+        image_set=set(image_list)
+        worker_cursor.execute("SELECT image_name FROM mapping WHERE library = ?",(directory,))
+        t=worker_cursor.fetchall()
+        pre_img_list={x[0] for x in t}
+        new_img_list=list(image_set-pre_img_list)
+        dlt_image_list=list(pre_img_list-image_set)
+        print(dlt_image_list)
+        for i in dlt_image_list:
+            worker_cursor.execute("SELECT id FROM mapping WHERE image_name = ? AND library = ?",(i,directory))
+            id_to_dlt=worker_cursor.fetchall()
+            if id_to_dlt:
+                id_to_dlt=id_to_dlt[0][0]
+                worker_cursor.execute("DELETE FROM mapping WHERE id = ?",(id_to_dlt,))
+                id_formatted = np.array([id_to_dlt], dtype=np.int64)
+                index.remove_ids(id_formatted)
+        faiss.write_index(index, "images.faiss")
+        worker_conn.commit()
+        image_no=len(new_img_list)
+        print(image_no,new_img_list)
+        for i in range(0,image_no,batch_size):
+            batch_image_list=new_img_list[i:i+batch_size]
+            embeddings_sync(batch_image_list,directory,worker_conn)
+        
+    
     print("threading done")
     app.after(0,model_loaded)
 
@@ -49,18 +128,20 @@ def display_image(image_path):
 
 def search():
     query=search_bar.get()
-    text = tokenizer([query]).to(device)
     if not query or not os.path.exists("images.faiss"):
         return
+    text = tokenizer([query]).to(device)
     print(query)
     with torch.no_grad():
         text_vec=model.encode_text(text)
     text_vec = text_vec / text_vec.norm(dim=-1, keepdim=True)
     index=faiss.read_index("images.faiss")
     query = text_vec.cpu().numpy().astype("float32")
-    scores, ids = index.search(query, 10)
+    scores, ids = index.search(query, 20)
     results=[]
     for i in ids[0]:
+        if i == -1:
+            continue
         cursor.execute("SELECT * FROM mapping WHERE id = ?",(int(i),))
         target=cursor.fetchone()
         location=os.path.join(target[2],target[1])
@@ -68,20 +149,42 @@ def search():
         print(target)
     display_image(results)
     
-
 worker_thread=threading.Thread(target=load_model,daemon=True)
 worker_thread.start()
 
 """sidebar"""
+
+def index_folder(folder_path):
+    bg_conn=sql.connect("CLIP.db")
+    try:
+        image_list=os.listdir(folder_path)
+        image_no=len(image_list)
+        for i in range(0,image_no,batch_size):
+            batch_image_list=image_list[i:i+batch_size]
+            embeddings(batch_image_list,folder_path,bg_conn)
+            print(min(i+batch_size,image_no),image_no)
+            app.after(0,lambda: add_folder.configure(text=f"Indexing {min(i + batch_size, image_no)}/{image_no}"))
+    finally:
+        bg_conn.close()
+        app.after(0, lambda: add_folder.configure(text="+ Add Files", state="normal"))
+        app.after(0, lambda: search_button.configure(text="search", state="normal"))
+
 def add_folder_func():
     folder_path=filedialog.askdirectory(title="Select a folder")
+    if not folder_path:
+        return
+    add_folder.configure(state="disabled", text="Indexing...")
+    search_button.configure(text="Wait", state="disabled")
+    threading.Thread(target=index_folder, args=(folder_path,), daemon=True).start()
+    
     print(folder_path)
+
 sidebar = ctk.CTkFrame(app,width=230,corner_radius=20)
 sidebar.pack(side="left",fill="y")
 sidebar.pack_propagate(False)
 title = ctk.CTkLabel(sidebar,text="Keepsake",font=("Arial",24,"bold"))
 title.pack(pady=15)
-add_folder = ctk.CTkButton(sidebar,text="+ Add Folder",command=add_folder_func)
+add_folder = ctk.CTkButton(sidebar,text="Loading..",command=add_folder_func,state="disabled")
 add_folder.pack(padx=15,pady=10,fill="x")
 lib_title=ctk.CTkLabel(sidebar,text="Libraries",font=("Arial",18))
 lib_title.pack(pady=5)
@@ -96,7 +199,6 @@ for lib in temp:
     label.pack(fill='x',padx=15,pady=5)
 print(libraries)
 
-
 """main content"""
 
 main_content=ctk.CTkFrame(app,fg_color="#121111")
@@ -109,8 +211,6 @@ search_button=ctk.CTkButton(entry_frame,text="Loading..",height=60,corner_radius
 search_button.pack(side="right")
 photo_frame=ctk.CTkScrollableFrame(main_content,fg_color="#121111")
 photo_frame.pack(fill="both",expand=True,padx=20,pady=(0,20))
-
-
 
 
 app.mainloop()

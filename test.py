@@ -1,12 +1,8 @@
-class Animal:
-    def __init__(self,name):
-        self.name=name
-        self.is_alive=True
-    def eat(self):
-        print(f"{self.name} is eating")
-class Dog(Animal):
-    pass
+import os
+import faiss
 
-dog=Dog("Scooby")
-print(dog.name)
-        
+if not os.path.exists("images.faiss"):
+    print("images.faiss not found")
+else:
+    index = faiss.read_index("images.faiss")
+    print(f"Total vectors in FAISS: {index.ntotal}")
