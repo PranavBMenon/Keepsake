@@ -137,7 +137,7 @@ On the first launch, Keepsake downloads the pretrained OpenCLIP ViT-B-32 model w
 Keepsake is designed around local processing. Image embeddings, indexes and metadata are stored locally rather than requiring a cloud-based image search service.
 
 
-## 📸 Screenshots
+## Screenshots
 
 ### Main Interface
 The Keepsake desktop interface, featuring the library sidebar and search bar
@@ -148,5 +148,8 @@ The Keepsake desktop interface, featuring the library sidebar and search bar
 Retrieving visually relevant images based on semantic similarity.
 
 ![Search Results](Images/2.jpg)
+
+## Additional Info
+I have also added the files of my first try at this with florence without using numericala embeddings and also the file which contains just the backend code in it title (CLIP.py)
 
 ---
