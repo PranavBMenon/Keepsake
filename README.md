@@ -162,6 +162,6 @@ This repository will evolve as development progresses, so expect changes, improv
 I used AI mainly as a learning tool throughout the development of Keepsake. It helped me go through documentation, understand unfamiliar libraries and concepts, explore different approaches, and troubleshoot issues. Most of my use was centred around understanding how things work and figuring out how to implement them myself, rather than having AI write the code for me.
 
 ## Additional Info
-I have also added the files of my first try at this with florence without using numericala embeddings and also the file which contains just the backend code in it title (CLIP.py)
+I have also added the files of my first try at this with florence without using numericala embeddings and also the file which contains just the backend code in it title (CLIP.py,Search.py)
 
 ---
