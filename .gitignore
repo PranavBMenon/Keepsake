@@ -3,7 +3,6 @@ __pycache__/
 *.py[cod]
 venv/
 .env
-Images/
 test_db/
 # Database
 *.db
