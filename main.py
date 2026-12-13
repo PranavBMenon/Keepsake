@@ -9,6 +9,8 @@ import faiss
 from PIL import Image
 import numpy as np
 import queue
+from sklearn.decomposition import PCA
+import matplotlib.pyplot as plt
 
 batch_size=16
 gui_queue = queue.Queue()
@@ -56,8 +58,6 @@ def refresh_library():
         label=ctk.CTkLabel(sidebar,text=name,anchor='w',fg_color="#272424",corner_radius=10,font=("Arial",14))
         label.pack(fill='x',padx=15,pady=5)
         label.is_library=True
-
-                   
 
 def embeddings(images,directory,bg_conn):
     bg_cursor=bg_conn.cursor()
@@ -215,6 +215,16 @@ def add_folder_func():
     
     print(folder_path)
 
+def visual():
+    vectors = index.index.reconstruct_n(0, index.ntotal)
+    pca = PCA(n_components=3)
+    points = pca.fit_transform(vectors)
+    fig = plt.figure()
+    ax = fig.add_subplot(111, projection="3d")
+    ax.scatter(points[:, 0],points[:, 1],points[:, 2],s=5)
+    plt.show()
+
+
 sidebar = ctk.CTkFrame(app,width=230,corner_radius=20)
 sidebar.pack(side="left",fill="y")
 sidebar.pack_propagate(False)
@@ -225,7 +235,10 @@ add_folder.pack(padx=15,pady=10,fill="x")
 lib_title=ctk.CTkLabel(sidebar,text="Libraries",font=("Arial",18))
 lib_title.pack(pady=5)
 refresh_library()
-
+spacer = ctk.CTkFrame(sidebar, fg_color="transparent")
+spacer.pack(fill="both", expand=True)
+visualize_btn=ctk.CTkButton(sidebar,text="visualize",command=visual)
+visualize_btn.pack(side="bottom", padx=15, pady=15, fill="x")
 
 """main content"""
 
