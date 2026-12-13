@@ -10,12 +10,18 @@ from PIL import Image
 import numpy as np
 
 batch_size=16
-conn = sql.connect("CLIP.db")
+
+app_data=os.path.join(os.environ["LOCALAPPDATA"],"Keepsake")
+os.makedirs(app_data,exist_ok=True)
+db_path=os.path.join(app_data,"CLIP.db")
+faiss_path=os.path.join(app_data,"images.faiss")
+
+conn = sql.connect(db_path)
 cursor=conn.cursor()
 cursor.execute("CREATE TABLE IF NOT EXISTS mapping (id INTEGER PRIMARY KEY,image_name TEXT NOT NULL,library TEXT NOT NULL)")
 conn.commit()
-if os.path.exists("images.faiss"):
-    index=faiss.read_index("images.faiss")
+if os.path.exists(faiss_path):
+    index=faiss.read_index(faiss_path)
 else:
     base_index = faiss.IndexFlatIP(512)
     index=faiss.IndexIDMap2(base_index)
@@ -23,6 +29,22 @@ app = ctk.CTk()
 app.title("Keepsake")
 app.geometry("1200x600")
 device = "cuda" if torch.cuda.is_available() else "cpu"
+
+def refresh_library():
+    for widget in sidebar.winfo_children():
+        if getattr(widget, "is_library", False):
+            widget.destroy()
+    cursor.execute("SELECT DISTINCT library FROM mapping")
+    libraries=cursor.fetchall()
+    for lib in libraries:
+        path=lib[0]
+        name=os.path.basename(path)
+        libraries.append(name)
+        label=ctk.CTkLabel(sidebar,text=name,anchor='w',fg_color="#272424",corner_radius=10,font=("Arial",14))
+        label.pack(fill='x',padx=15,pady=5)
+        label.is_library=True
+
+                   
 
 def embeddings(images,directory,bg_conn):
     bg_cursor=bg_conn.cursor()
@@ -44,7 +66,7 @@ def embeddings(images,directory,bg_conn):
     vectors_faiss = image_vec.numpy().astype("float32")
     ids_faiss = np.array(ids, dtype=np.int64)
     index.add_with_ids(vectors_faiss,ids_faiss)
-    faiss.write_index(index,"images.faiss")
+    faiss.write_index(index,faiss_path)
 
 def model_loaded():
     search_button.configure(text="search",state="normal")
@@ -70,14 +92,14 @@ def embeddings_sync(images,directory,worker_conn):
     vectors_faiss = image_vec.numpy().astype("float32")
     ids_faiss = np.array(ids, dtype=np.int64)
     index.add_with_ids(vectors_faiss,ids_faiss)
-    faiss.write_index(index,"images.faiss")
+    faiss.write_index(index,faiss_path)
 
 def load_model():
     global model,tokenizer,preprocess,index
     model, _, preprocess = open_clip.create_model_and_transforms("ViT-B-32",pretrained="laion2b_s34b_b79k")
     tokenizer = open_clip.get_tokenizer("ViT-B-32")
     model = model.to(device).eval()
-    worker_conn=sql.connect("CLIP.db")
+    worker_conn=sql.connect(db_path)
     worker_cursor=worker_conn.cursor()
     worker_cursor.execute("SELECT DISTINCT library FROM mapping")
     temp=worker_cursor.fetchall()
@@ -99,7 +121,7 @@ def load_model():
                 worker_cursor.execute("DELETE FROM mapping WHERE id = ?",(id_to_dlt,))
                 id_formatted = np.array([id_to_dlt], dtype=np.int64)
                 index.remove_ids(id_formatted)
-        faiss.write_index(index, "images.faiss")
+        faiss.write_index(index, faiss_path)
         worker_conn.commit()
         image_no=len(new_img_list)
         print(image_no,new_img_list)
@@ -128,14 +150,14 @@ def display_image(image_path):
 
 def search():
     query=search_bar.get()
-    if not query or not os.path.exists("images.faiss"):
+    if not query or not os.path.exists(faiss_path):
         return
     text = tokenizer([query]).to(device)
     print(query)
     with torch.no_grad():
         text_vec=model.encode_text(text)
     text_vec = text_vec / text_vec.norm(dim=-1, keepdim=True)
-    index=faiss.read_index("images.faiss")
+    index=faiss.read_index(faiss_path)
     query = text_vec.cpu().numpy().astype("float32")
     scores, ids = index.search(query, 20)
     results=[]
@@ -155,7 +177,7 @@ worker_thread.start()
 """sidebar"""
 
 def index_folder(folder_path):
-    bg_conn=sql.connect("CLIP.db")
+    bg_conn=sql.connect(db_path)
     try:
         image_list=os.listdir(folder_path)
         image_no=len(image_list)
@@ -166,6 +188,7 @@ def index_folder(folder_path):
             app.after(0,lambda: add_folder.configure(text=f"Indexing {min(i + batch_size, image_no)}/{image_no}"))
     finally:
         bg_conn.close()
+        app.after(0, refresh_library)
         app.after(0, lambda: add_folder.configure(text="+ Add Files", state="normal"))
         app.after(0, lambda: search_button.configure(text="search", state="normal"))
 
@@ -188,16 +211,8 @@ add_folder = ctk.CTkButton(sidebar,text="Loading..",command=add_folder_func,stat
 add_folder.pack(padx=15,pady=10,fill="x")
 lib_title=ctk.CTkLabel(sidebar,text="Libraries",font=("Arial",18))
 lib_title.pack(pady=5)
-cursor.execute("SELECT DISTINCT library FROM mapping")
-temp=cursor.fetchall()
-libraries=[]
-for lib in temp:
-    path=lib[0]
-    name=os.path.basename(path)
-    libraries.append(name)
-    label=ctk.CTkLabel(sidebar,text=name,anchor='w',fg_color="#272424",corner_radius=10,font=("Arial",14))
-    label.pack(fill='x',padx=15,pady=5)
-print(libraries)
+refresh_library()
+
 
 """main content"""
 
@@ -211,6 +226,7 @@ search_button=ctk.CTkButton(entry_frame,text="Loading..",height=60,corner_radius
 search_button.pack(side="right")
 photo_frame=ctk.CTkScrollableFrame(main_content,fg_color="#121111")
 photo_frame.pack(fill="both",expand=True,padx=20,pady=(0,20))
+
 
 
 app.mainloop()
