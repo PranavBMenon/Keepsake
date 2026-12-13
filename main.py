@@ -8,9 +8,10 @@ import torch
 import faiss
 from PIL import Image
 import numpy as np
+import queue
 
 batch_size=16
-
+gui_queue = queue.Queue()
 app_data=os.path.join(os.environ["LOCALAPPDATA"],"Keepsake")
 os.makedirs(app_data,exist_ok=True)
 db_path=os.path.join(app_data,"CLIP.db")
@@ -30,6 +31,19 @@ app.title("Keepsake")
 app.geometry("1200x600")
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
+
+def process_gui_queue():
+    try:
+        while True:
+            task=gui_queue.get_nowait()
+            if task=="model_loaded":
+                model_loaded()
+            elif task=="refresh_library":
+                refresh_library()
+    except queue.Empty:
+        pass
+    app.after(100,process_gui_queue)
+
 def refresh_library():
     for widget in sidebar.winfo_children():
         if getattr(widget, "is_library", False):
@@ -39,7 +53,6 @@ def refresh_library():
     for lib in libraries:
         path=lib[0]
         name=os.path.basename(path)
-        libraries.append(name)
         label=ctk.CTkLabel(sidebar,text=name,anchor='w',fg_color="#272424",corner_radius=10,font=("Arial",14))
         label.pack(fill='x',padx=15,pady=5)
         label.is_library=True
@@ -131,7 +144,7 @@ def load_model():
         
     
     print("threading done")
-    app.after(0,model_loaded)
+    gui_queue.put("model_loaded")
 
 def display_image(image_path):
     for widget in photo_frame.winfo_children():
@@ -188,7 +201,7 @@ def index_folder(folder_path):
             app.after(0,lambda: add_folder.configure(text=f"Indexing {min(i + batch_size, image_no)}/{image_no}"))
     finally:
         bg_conn.close()
-        app.after(0, refresh_library)
+        gui_queue.put("refresh_library")
         app.after(0, lambda: add_folder.configure(text="+ Add Files", state="normal"))
         app.after(0, lambda: search_button.configure(text="search", state="normal"))
 
@@ -228,5 +241,5 @@ photo_frame=ctk.CTkScrollableFrame(main_content,fg_color="#121111")
 photo_frame.pack(fill="both",expand=True,padx=20,pady=(0,20))
 
 
-
+process_gui_queue()
 app.mainloop()

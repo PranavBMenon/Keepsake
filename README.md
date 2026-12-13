@@ -164,4 +164,6 @@ I used AI mainly as a learning tool throughout the development of Keepsake. It h
 ## Additional Info
 I have also added the files of my first try at this with florence without using numericala embeddings and also the file which contains just the backend code in it title (CLIP.py,Search.py)
 
+The folder which you use as a Library should only contain image files no other folders or files should be in it
+
 ---
