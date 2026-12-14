@@ -151,6 +151,11 @@ Retrieving visually relevant images based on semantic similarity.
 
 ![Search Results](Images/2.jpg)
 
+### Visualize Feature
+Plots the embeddings of your images in a 3D graph
+
+![Search Results](Images/3.jpg)
+
 ## Future Prospects
 
 Keepsake is an ongoing project, and its current implementation is just the starting point. I intend to continue developing it by introducing new features, improving existing functionality, refining the user experience, and addressing bugs as they arise.
@@ -165,7 +170,9 @@ I used AI mainly as a learning tool throughout the development of Keepsake. It h
 
 ## Important
 
-The folder which you use as a Library should only contain image files no other folders or files should be in it
+1. The folder which you use as a Library should only contain image files no other folders or files should be in it
+2. On startup, Keepsake may take a while to load (up to a few minutes on some machines) because it has to load several large libraries. Performance improvements are planned for the future.
+
 
 ## Additional Info
 I have also added the files of my first try at this with florence without using numericala embeddings and also the file which contains just the backend code in it title (CLIP.py,Search.py)
