@@ -161,7 +161,7 @@ This repository will evolve as development progresses, so expect changes, improv
 
 ## AI Disclosure
 
-I used AI mainly as a learning tool throughout the development of Keepsake. It helped me go through documentation, understand unfamiliar libraries and concepts, explore different approaches, and troubleshoot issues. Most of my use was centred around understanding how things work and figuring out how to implement them myself, rather than having AI write the code for me.I have also used AI for the implementation of the Visualize feature
+I used AI mainly as a learning tool throughout the development of Keepsake. It helped me go through documentation, understand unfamiliar libraries and concepts, explore different approaches, and troubleshoot issues. Most of my use was centred around understanding how things work and figuring out how to implement them myself, rather than having AI write the code for me.I have also used AI for the implementation of the Visualize feature.
 
 ## Important
 
