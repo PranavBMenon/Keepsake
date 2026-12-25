@@ -56,7 +56,7 @@ def refresh_library():
         path=lib[0]
         name=os.path.basename(path)
         label=ctk.CTkLabel(sidebar,text=name,anchor='w',fg_color="#272424",corner_radius=10,font=("Arial",14))
-        label.pack(fill='x',padx=15,pady=5)
+        label.pack(fill='x',padx=15,pady=5,before=spacer)
         label.is_library=True
 
 def embeddings(images,directory,bg_conn):
@@ -82,6 +82,7 @@ def embeddings(images,directory,bg_conn):
     faiss.write_index(index,faiss_path)
 
 def model_loaded():
+    refresh_library()
     search_button.configure(text="search",state="normal")
     add_folder.configure(text="+ Add Files",state="normal")
 
@@ -118,6 +119,18 @@ def load_model():
     temp=worker_cursor.fetchall()
     for lib in temp:
         directory=lib[0]
+        if not os.path.isdir(directory):
+            worker_cursor.execute("SELECT id FROM mapping WHERE library = ?",(directory,))
+            dlt_lib=worker_cursor.fetchall()
+            ids=[]
+            for row in dlt_lib:
+                ids.append(row[0])
+            id_np=np.array(ids,dtype=np.int64)
+            index.remove_ids(id_np)
+            worker_cursor.execute("DELETE FROM mapping WHERE library = ?",(directory,))
+            faiss.write_index(index,faiss_path)
+            worker_conn.commit()
+            continue
         image_list=os.listdir(directory)
         image_set=set(image_list)
         worker_cursor.execute("SELECT image_name FROM mapping WHERE library = ?",(directory,))
@@ -209,6 +222,10 @@ def add_folder_func():
     folder_path=filedialog.askdirectory(title="Select a folder")
     if not folder_path:
         return
+    cursor.execute("SELECT 1 FROM mapping WHERE library = ? LIMIT 1",(folder_path,))
+    if cursor.fetchone():
+        print("folder already added")
+        return
     add_folder.configure(state="disabled", text="Indexing...")
     search_button.configure(text="Wait", state="disabled")
     threading.Thread(target=index_folder, args=(folder_path,), daemon=True).start()
@@ -234,9 +251,9 @@ add_folder = ctk.CTkButton(sidebar,text="Loading..",command=add_folder_func,stat
 add_folder.pack(padx=15,pady=10,fill="x")
 lib_title=ctk.CTkLabel(sidebar,text="Libraries",font=("Arial",18))
 lib_title.pack(pady=5)
-refresh_library()
 spacer = ctk.CTkFrame(sidebar, fg_color="transparent")
 spacer.pack(fill="both", expand=True)
+refresh_library()
 visualize_btn=ctk.CTkButton(sidebar,text="visualize",command=visual)
 visualize_btn.pack(side="bottom", padx=15, pady=15, fill="x")
 
