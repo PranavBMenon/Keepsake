@@ -42,7 +42,7 @@ Keepsake uses a vision-language model to convert photographs and text queries in
 5. FAISS compares the query vector against indexed image vectors and retrieves the closest matches.
 6. SQLite maps the returned IDs to their corresponding image paths.
 
-This allows queries such as "a dog sitting on a UFO" to retrieve relevant photographs without requiring those exact words to appear in a filename or description.
+This allows queries such as "a dog sitting on a UFO and eating a banana" to retrieve relevant photographs without requiring those exact words to appear in a filename or description.
 
 ## Installation
 
@@ -99,5 +99,7 @@ I used AI mainly as a learning tool throughout the development of Keepsake. It h
 I have also added the files of my first try at this with florence without using numericala embeddings and also the file which contains just the backend code in it title (CLIP.py,Search.py)
 
 Ive also added a visualize feature for fun it lets the user see their numerical embeddings in a 3D visual plot
+
+Also do report bugs and problems ill be happpy to solve them
 
 ---
