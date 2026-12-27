@@ -33,7 +33,6 @@ app.title("Keepsake")
 app.geometry("1200x600")
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
-
 def process_gui_queue():
     try:
         while True:
@@ -269,7 +268,6 @@ search_button=ctk.CTkButton(entry_frame,text="Loading..",height=60,corner_radius
 search_button.pack(side="right")
 photo_frame=ctk.CTkScrollableFrame(main_content,fg_color="#121111")
 photo_frame.pack(fill="both",expand=True,padx=20,pady=(0,20))
-
 
 process_gui_queue()
 app.mainloop()

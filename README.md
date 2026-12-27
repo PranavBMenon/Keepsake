@@ -11,14 +11,14 @@ The goal of this project is simple it is to give a google photos like experience
 | Technology | Purpose |
 |---|---|
 | Python | Core application |
-| PyTorch | Deep learning inference |
+| PyTorch | Deep learning |
 | OpenCLIP | Image and text embeddings |
-| FAISS | Efficient vector similarity search |
-| Scikit-learn | PCA-based dimensionality reduction |
-| Matplotlib | 3D embedding visualisation |
+| FAISS | vector similarity search |
+| Scikit-learn | dimensionality reduction |
+| Matplotlib | 3D visualisation |
 | NumPy | Numerical operations |
 | Pillow | Image loading and preprocessing |
-| SQLite | Image metadata and ID mapping |
+| SQLite | Database |
 | CTkinter | Desktop user interface |
 
 
