@@ -12,13 +12,14 @@ import queue
 from sklearn.decomposition import PCA
 import matplotlib.pyplot as plt
 
+"""Initial setup"""
+
 batch_size=16
 gui_queue = queue.Queue()
 app_data=os.path.join(os.environ["LOCALAPPDATA"],"Keepsake")
 os.makedirs(app_data,exist_ok=True)
 db_path=os.path.join(app_data,"CLIP.db")
 faiss_path=os.path.join(app_data,"images.faiss")
-
 conn = sql.connect(db_path)
 cursor=conn.cursor()
 cursor.execute("CREATE TABLE IF NOT EXISTS mapping (id INTEGER PRIMARY KEY,image_name TEXT NOT NULL,library TEXT NOT NULL)")
@@ -32,6 +33,7 @@ app = ctk.CTk()
 app.title("Keepsake")
 app.geometry("1200x600")
 device = "cuda" if torch.cuda.is_available() else "cpu"
+
 
 def process_gui_queue():
     try:
