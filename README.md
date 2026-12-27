@@ -92,6 +92,7 @@ I used AI mainly as a learning tool throughout the development of Keepsake. It h
 1. The folder which you use as a Library should only contain image files no other folders or files should be in it
 2. On startup, Keepsake may take a while to load (up to a few minutes on some machines) because it has to load several large libraries. Performance improvements are planned for the future.
 3. keepsake is only designed for usage in windows operating sysetem
+4. Do not delete or modify you library while the app is running if you so just close and relaunch the app for them to be in sync
 
 
 ## Additional Info
